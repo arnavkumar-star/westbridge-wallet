@@ -306,20 +306,11 @@ button, select { cursor: pointer; }
 }
 
 .services-code {
-  margin: 26px auto 0;
-}
-
-.services-code img {
   display: block;
-  margin-inline: auto;
+  margin: 16px auto 0;
 }
 
-.services-code figcaption {
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
-
-.reference-details { margin-top: 28px; }
+.reference-details { margin-top: 14px; }
 
 .display-timestamp {
   display: block;
@@ -329,7 +320,7 @@ button, select { cursor: pointer; }
 }
 
 .reference-number {
-  margin-top: 28px;
+  margin-top: 24px;
   font-size: 1.875rem;
   font-weight: 850;
   line-height: 1.18;
@@ -343,26 +334,33 @@ button, select { cursor: pointer; }
 }
 
 .wallet-footer {
-  margin-top: 28px;
-  padding: 21px 4px 0;
-  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding: 0 4px;
   font-size: 0.875rem;
-  line-height: 1.5;
+  font-style: italic;
+  line-height: 1.6;
 }
 
-.wallet-footer p { font-style: italic; }
+.wallet-footer p {
+  max-width: 30ch;
+  margin-inline: auto;
+  text-wrap: balance;
+}
 
 .wallet-footer a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 10px;
-  color: var(--university-secondary);
-  font-weight: 650;
+  margin-top: 8px;
+  color: var(--primary-text);
+  text-decoration-color: var(--university-accent);
   text-underline-offset: 3px;
 }
 
-.wallet-footer svg { flex-shrink: 0; }
+.wallet-footer svg {
+  flex-shrink: 0;
+  color: var(--university-accent);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .wallet-modal[open],

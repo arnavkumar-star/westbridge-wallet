@@ -68,10 +68,7 @@ function StudentInformation() {
 function StudentServicesCode() {
   const { copy } = walletConfig
   return (
-    <figure className="services-code">
-      <img src={copy.servicesCode} alt={copy.servicesCodeAlt} width="136" height="136" />
-      <figcaption>{copy.servicesTitle}</figcaption>
-    </figure>
+    <img className="services-code" src={copy.servicesCode} alt={copy.servicesCodeAlt} width="136" height="136" />
   )
 }
 
@@ -96,7 +93,7 @@ function LiveTimestamp() {
 
   return (
     <time className="display-timestamp" dateTime={now.toISOString()}>
-      {dateFormat.format(now)} · {timeFormat.format(now)}
+      {dateFormat.format(now)} {timeFormat.format(now)}
     </time>
   )
 }
@@ -120,8 +117,8 @@ function WalletFooter() {
     <footer className="wallet-footer">
       <p>{copy.disclaimer}</p>
       <a href={copy.contactUrl} target="_blank" rel="noopener noreferrer">
-        <span>{copy.contact}</span>
         <ExternalLink size={15} strokeWidth={1.8} aria-hidden="true" />
+        <span>{copy.contact}</span>
       </a>
     </footer>
   )
