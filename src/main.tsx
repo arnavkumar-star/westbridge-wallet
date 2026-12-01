@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, ExternalLink, Wallet, X } from 'lucide-react'
 import { walletConfig } from './wallet-config'
@@ -8,13 +8,9 @@ type WalletCard = (typeof walletConfig.student.cards)[number]
 function UniversityEmblem() {
   return (
     <span className="university-emblem" aria-hidden="true">
-      <span className="university-lettermark">{walletConfig.university.lettermark}</span>
+      <img src={walletConfig.university.lettermark} alt="" />
     </span>
   )
-}
-
-function DemoBadge() {
-  return <span className="demo-badge">{walletConfig.copy.demo}</span>
 }
 
 function WalletHeader({ onClose }: { onClose: () => void }) {
@@ -22,7 +18,6 @@ function WalletHeader({ onClose }: { onClose: () => void }) {
   return (
     <header className="wallet-header">
       <h1 id="wallet-title">{copy.walletTitle}</h1>
-      <DemoBadge />
       <button className="close-button" type="button" aria-label={copy.closeWallet} onClick={onClose}>
         <X size={18} strokeWidth={2} aria-hidden="true" />
       </button>
@@ -70,40 +65,51 @@ function StudentInformation() {
   )
 }
 
-// The tiles are a fixed illustration and do not encode card data.
-const tilePattern = [
-  '1101010110',
-  '1010111001',
-  '0110010111',
-  '1001110100',
-  '1100101011',
-  '0101101100',
-  '1011000110',
-  '0110111001',
-]
-
-function DemoCode() {
+function StudentServicesCode() {
+  const { copy } = walletConfig
   return (
-    <div className="demo-code">
-      <div className="demo-code-pattern" aria-hidden="true">
-        {tilePattern.flatMap((row, y) =>
-          Array.from(row, (tile, x) => (
-            <span className={tile === '1' ? 'filled' : undefined} key={`${x}-${y}`} />
-          )),
-        )}
-      </div>
-      <span>{walletConfig.copy.demoCode}</span>
-    </div>
+    <figure className="services-code">
+      <img src={copy.servicesCode} alt={copy.servicesCodeAlt} width="136" height="136" />
+      <figcaption>{copy.servicesTitle}</figcaption>
+    </figure>
+  )
+}
+
+const dateFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: '2-digit', year: 'numeric' })
+const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' })
+
+function LiveTimestamp() {
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    let timeout: number
+
+    function update() {
+      const current = new Date()
+      setNow(current)
+      timeout = window.setTimeout(update, 60_000 - current.getTime() % 60_000)
+    }
+
+    update()
+    return () => window.clearTimeout(timeout)
+  }, [])
+
+  return (
+    <time className="display-timestamp" dateTime={now.toISOString()}>
+      {dateFormat.format(now)} · {timeFormat.format(now)}
+    </time>
   )
 }
 
 function ReferenceDetails({ card }: { card: WalletCard }) {
-  const { student, copy } = walletConfig
+  const { copy } = walletConfig
   return (
-    <div className="reference-details" aria-live="polite">
-      <time className="display-timestamp" dateTime={student.timestampDateTime}>{student.displayTimestamp}</time>
-      <p className="reference-number">{card.reference}</p>
-      <p className="expiration">{copy.expires} <time dateTime={card.expires}>{card.expires}</time></p>
+    <div className="reference-details">
+      <LiveTimestamp />
+      <div aria-live="polite">
+        <p className="reference-number">{card.reference}</p>
+        <p className="expiration">{copy.expires} <time dateTime={card.expires}>{card.expires}</time></p>
+      </div>
     </div>
   )
 }
@@ -154,7 +160,7 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
         <CardSelector cardIndex={cardIndex} onChange={setCardIndex} />
         <StudentPortrait />
         <StudentInformation />
-        <DemoCode />
+        <StudentServicesCode />
         <ReferenceDetails card={walletConfig.student.cards[cardIndex]} />
         <WalletFooter />
       </div>
@@ -178,7 +184,6 @@ function UniversityApp() {
         <div className="dashboard-brand">
           <UniversityEmblem />
           <span>{university.name}</span>
-          <DemoBadge />
         </div>
         {servicesPage ? (
           <div className="dashboard-content">

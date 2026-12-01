@@ -1,6 +1,6 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = `westbridge-wallet:${scope.href}:`;
-const cacheName = `${cachePrefix}v2`;
+const cacheName = `${cachePrefix}v3`;
 const shell = scope.href;
 const shellIndex = new URL('./index.html', scope).href;
 const appAssets = new Set([
@@ -8,6 +8,8 @@ const appAssets = new Set([
   './styles.css',
   './manifest.json',
   './assets/alex-morgan.jpg',
+  './assets/lettermark.svg',
+  './assets/student-services-qr.svg',
   './assets/montserrat-latin-wght-normal.woff2',
   './assets/montserrat-latin-wght-italic.woff2',
   './assets/icon-192.png',

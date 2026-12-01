@@ -1,6 +1,6 @@
-# Westbridge Wallet Demo
+# Westbridge Wallet
 
-Fictional university wallet PWA demonstrating animated CSS gradients, mobile UI and offline support. The names, cards and code are for demonstration only.
+Fictional university wallet PWA with animated CSS gradients, a local clock, and offline support. The QR code links to the public Student Services page.
 
 ## Run locally
 
@@ -36,6 +36,6 @@ In the repository, open **Settings → Pages**. Under **Build and deployment**, 
 3. Choose **Add to Home Screen**.
 4. Turn on **Open as Web App** if it appears.
 5. Tap **Add**.
-6. Open **WB Demo** from the home screen. It should launch without the normal Safari navigation controls.
+6. Open **WB Wallet** from the home screen. It should launch without the normal Safari navigation controls.
 
 Open the installed app online once so it can cache its files. Then close it, turn on Airplane Mode, make sure Wi-Fi is off, and launch it again from the home screen. [Apple's Safari installation guide](https://support.apple.com/guide/iphone/iphea86e5236/ios)

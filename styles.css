@@ -15,17 +15,18 @@
 }
 
 :root {
-  --university-accent: #247c88;
-  --university-secondary: #294f59;
-  --ring-duration: 3s;
+  --university-accent: #e54522;
+  --university-accent-text: #b93818;
+  --university-secondary: #79453a;
+  --ring-duration: 1.5s;
   --ring-thickness: clamp(11px, 4.1vw, 16px);
-  --ring-bright: #4fb8bd;
-  --ring-highlight: #398d99;
+  --ring-bright: #ff834d;
+  --ring-highlight: #ef572b;
   --ring-mid: var(--university-accent);
-  --ring-dark: #183c4d;
-  --primary-text: #142e48;
+  --ring-dark: #79453a;
+  --primary-text: #0b294c;
   --page-background: #fff;
-  --underlying-app: #101827;
+  --underlying-app: #090f1d;
   --border: #d1d5db;
   --preview-width: 430px;
   --gutter: 16px;
@@ -76,8 +77,6 @@ button, select { cursor: pointer; }
   height: 34px;
   box-shadow: none;
 }
-
-.dashboard-brand .university-lettermark { font-size: 1.3rem; }
 
 .dashboard-content {
   display: grid;
@@ -150,23 +149,10 @@ button, select { cursor: pointer; }
 
 .wallet-header h1 {
   flex: 1;
-  color: var(--university-accent);
+  color: var(--university-accent-text);
   font-size: 1.1875rem;
   font-weight: 700;
 }
-
-.demo-badge {
-  padding: 4px 7px;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  color: var(--university-secondary);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  line-height: 1.1;
-}
-
-.dashboard .demo-badge { color: var(--page-background); }
 
 .close-button {
   display: grid;
@@ -175,8 +161,9 @@ button, select { cursor: pointer; }
   height: 36px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--university-accent);
   border-radius: 50%;
+  color: var(--university-accent-text);
   background: var(--page-background);
 }
 
@@ -204,7 +191,10 @@ button, select { cursor: pointer; }
   pointer-events: none;
 }
 
-.card-selector { position: relative; }
+.card-selector {
+  position: relative;
+  color: var(--university-accent-text);
+}
 
 .card-selector select {
   display: block;
@@ -233,7 +223,7 @@ button, select { cursor: pointer; }
 .portrait {
   position: relative;
   width: min(56vw, 240px);
-  margin: 30px auto 0;
+  margin: 34px auto 0;
 }
 
 .portrait-ring {
@@ -284,7 +274,6 @@ button, select { cursor: pointer; }
   height: 49px;
   border-radius: 50%;
   background: var(--page-background);
-  color: var(--university-secondary);
   box-shadow: 0 3px 10px rgb(20 46 72 / 20%);
 }
 
@@ -294,68 +283,43 @@ button, select { cursor: pointer; }
   margin-inline: auto;
 }
 
-.university-lettermark {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  padding: 0 2px 2px;
-  font-family: Georgia, serif;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 0.97;
+.university-emblem img {
+  display: block;
+  width: 66%;
+  height: auto;
 }
 
-.university-lettermark::after {
-  position: absolute;
-  inset: auto 3px 0;
-  height: 2px;
-  background: var(--university-accent);
-  content: '';
-}
-
-.student-information { margin-top: 60px; }
+.student-information { margin-top: 68px; }
 
 .student-information h2 {
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: 1.5625rem;
+  font-weight: 850;
   line-height: 1.25;
   text-transform: uppercase;
   overflow-wrap: anywhere;
 }
 
 .student-information p {
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 1.1875rem;
   line-height: 1.45;
 }
 
-.demo-code {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: 6px;
-  width: 100px;
-  height: 100px;
-  margin: 24px auto 0;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  color: var(--primary-text);
-  font-size: 0.625rem;
-  font-weight: 800;
-  letter-spacing: 0.07em;
+.services-code {
+  margin: 26px auto 0;
 }
 
-.demo-code-pattern {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  gap: 2px;
+.services-code img {
+  display: block;
+  margin-inline: auto;
 }
 
-.demo-code-pattern span { border-radius: 1px; }
-.demo-code-pattern .filled { background: var(--primary-text); }
+.services-code figcaption {
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
 
-.reference-details { margin-top: 24px; }
+.reference-details { margin-top: 28px; }
 
 .display-timestamp {
   display: block;
@@ -365,9 +329,9 @@ button, select { cursor: pointer; }
 }
 
 .reference-number {
-  margin-top: 24px;
-  font-size: 1.75rem;
-  font-weight: 800;
+  margin-top: 28px;
+  font-size: 1.875rem;
+  font-weight: 850;
   line-height: 1.18;
   overflow-wrap: anywhere;
 }

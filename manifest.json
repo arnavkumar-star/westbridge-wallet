@@ -1,14 +1,14 @@
 {
   "id": "./",
-  "name": "Westbridge Wallet Demo",
-  "short_name": "WB Demo",
+  "name": "Westbridge Wallet",
+  "short_name": "WB Wallet",
   "description": "Fictional university wallet UI prototype",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#101827",
-  "theme_color": "#101827",
+  "background_color": "#090f1d",
+  "theme_color": "#090f1d",
   "icons": [
     {
       "src": "./assets/icon-192.png",
