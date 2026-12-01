@@ -1,0 +1,406 @@
+@font-face {
+  font-family: 'Montserrat Variable';
+  src: url('./assets/montserrat-latin-wght-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Montserrat Variable';
+  src: url('./assets/montserrat-latin-wght-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --university-accent: #247c88;
+  --university-secondary: #294f59;
+  --ring-duration: 3s;
+  --ring-thickness: clamp(11px, 4.1vw, 16px);
+  --ring-bright: #4fb8bd;
+  --ring-highlight: #398d99;
+  --ring-mid: var(--university-accent);
+  --ring-dark: #183c4d;
+  --primary-text: #142e48;
+  --page-background: #fff;
+  --underlying-app: #101827;
+  --border: #d1d5db;
+  --preview-width: 430px;
+  --gutter: 16px;
+  --header-height: 56px;
+
+  font-family: 'Montserrat Variable', Arial, sans-serif;
+  color: var(--primary-text);
+  background: var(--underlying-app);
+  font-synthesis: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, select { font: inherit; color: inherit; }
+h1, h2, p { margin: 0; }
+button, select { cursor: pointer; }
+
+:focus-visible {
+  outline: 2px solid var(--university-accent);
+  outline-offset: 3px;
+}
+
+.app-shell {
+  max-width: var(--preview-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
+  background: var(--primary-text);
+}
+
+.dashboard {
+  padding: max(44px, env(safe-area-inset-top)) 24px 32px;
+  color: var(--page-background);
+}
+
+.dashboard-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.dashboard-brand .university-emblem {
+  position: static;
+  width: 34px;
+  height: 34px;
+  box-shadow: none;
+}
+
+.dashboard-brand .university-lettermark { font-size: 1.3rem; }
+
+.dashboard-content {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+  padding-top: 56px;
+}
+
+.dashboard-content h1 {
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.dashboard-content p { line-height: 1.6; }
+
+.open-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--primary-text);
+  background: var(--page-background);
+  font-weight: 750;
+}
+
+.wallet-modal {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, var(--preview-width));
+  max-width: none;
+  height: calc(100% - max(2%, env(safe-area-inset-top, 0px)));
+  height: calc(100dvh - max(2dvh, env(safe-area-inset-top, 0px)));
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  color: var(--primary-text);
+  background: var(--page-background);
+  box-shadow: 0 16px 60px rgb(0 0 0 / 28%);
+}
+
+.wallet-modal[open] {
+  display: flex;
+  flex-direction: column;
+  animation: wallet-enter 220ms ease-out;
+}
+
+.wallet-modal::backdrop { background: var(--underlying-app); }
+
+@keyframes wallet-enter {
+  from { transform: translateY(15px); opacity: 0.65; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.wallet-header {
+  display: flex;
+  flex: 0 0 var(--header-height);
+  align-items: center;
+  gap: 12px;
+  padding-inline: var(--gutter);
+  border-bottom: 1px solid var(--border);
+  background: var(--page-background);
+}
+
+.wallet-header h1 {
+  flex: 1;
+  color: var(--university-accent);
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+.demo-badge {
+  padding: 4px 7px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: var(--university-secondary);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  line-height: 1.1;
+}
+
+.dashboard .demo-badge { color: var(--page-background); }
+
+.close-button {
+  display: grid;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--page-background);
+}
+
+.close-button:hover { background: color-mix(in srgb, var(--university-accent) 8%, var(--page-background)); }
+
+.wallet-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  padding: 16px var(--gutter) max(28px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.wallet-content:focus-visible { outline-offset: -3px; }
+
+.diagonal-background {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 282px;
+  background: var(--university-secondary);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - min(18vw, 77px)));
+  pointer-events: none;
+}
+
+.card-selector { position: relative; }
+
+.card-selector select {
+  display: block;
+  width: 100%;
+  height: 56px;
+  appearance: none;
+  padding: 0 44px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--page-background);
+  font-size: 1rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.card-selector select:focus-visible { outline: 2px solid var(--page-background); }
+
+.card-selector svg {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.portrait {
+  position: relative;
+  width: min(56vw, 240px);
+  margin: 30px auto 0;
+}
+
+.portrait-ring {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  aspect-ratio: 1;
+  padding: var(--ring-thickness);
+  border-radius: 50%;
+}
+
+.portrait-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(
+    var(--ring-bright) 0deg,
+    var(--ring-highlight) 60deg,
+    var(--ring-mid) 110deg,
+    var(--ring-dark) 200deg 260deg,
+    var(--ring-mid) 310deg,
+    var(--ring-bright) 360deg
+  );
+  animation: ring-rotate var(--ring-duration) linear infinite;
+  pointer-events: none;
+}
+
+@keyframes ring-rotate {
+  to { transform: rotate(1turn); }
+}
+
+.portrait-ring img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.university-emblem {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  background: var(--page-background);
+  color: var(--university-secondary);
+  box-shadow: 0 3px 10px rgb(20 46 72 / 20%);
+}
+
+.portrait .university-emblem {
+  position: absolute;
+  inset: auto 0 -24px;
+  margin-inline: auto;
+}
+
+.university-lettermark {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 2px 2px;
+  font-family: Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 0.97;
+}
+
+.university-lettermark::after {
+  position: absolute;
+  inset: auto 3px 0;
+  height: 2px;
+  background: var(--university-accent);
+  content: '';
+}
+
+.student-information { margin-top: 60px; }
+
+.student-information h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.student-information p {
+  margin-top: 8px;
+  font-size: 1.1875rem;
+  line-height: 1.45;
+}
+
+.demo-code {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  width: 100px;
+  height: 100px;
+  margin: 24px auto 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--primary-text);
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.demo-code-pattern {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 2px;
+}
+
+.demo-code-pattern span { border-radius: 1px; }
+.demo-code-pattern .filled { background: var(--primary-text); }
+
+.reference-details { margin-top: 24px; }
+
+.display-timestamp {
+  display: block;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.reference-number {
+  margin-top: 24px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.expiration {
+  margin-top: 7px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.wallet-footer {
+  margin-top: 28px;
+  padding: 21px 4px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.wallet-footer p { font-style: italic; }
+
+.wallet-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--university-secondary);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.wallet-footer svg { flex-shrink: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wallet-modal[open],
+  .portrait-ring::before { animation: none; }
+}
