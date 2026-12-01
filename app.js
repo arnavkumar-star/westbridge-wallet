@@ -12080,16 +12080,16 @@ const zr = Gf("X", [
 ]), Pt = {
   university: {
     name: "Westbridge University",
-    lettermark: "./assets/lettermark.svg"
+    lettermark: "./assets/block-i.svg"
   },
   student: {
-    name: "MORGAN, ALEX",
-    givenName: "Alex",
+    name: "MULLARKEY, MAXWELL",
+    givenName: "Maxwell",
     academicStatus: "Undergraduate",
     portrait: "./assets/alex-morgan.jpg",
-    portraitAlt: "Fictional portrait of Alex Morgan",
+    portraitAlt: "Sample student portrait",
     cards: [
-      { label: "Westbridge ID", reference: "DEMO-00124", expires: "2028-08-31" },
+      { label: "Illini ID", reference: "670010477", expires: "2028-08-31" },
       { label: "Westbridge Library Card", reference: "DEMO-L00124", expires: "2028-08-31" }
     ]
   },
@@ -12099,7 +12099,7 @@ const zr = Gf("X", [
     openWallet: "Open wallet",
     cardSelector: "Select a wallet card",
     expires: "Expires",
-    disclaimer: "Fictional university wallet prototype. Not valid for identification.",
+    disclaimer: "This iD must be presented to university officials upon request.",
     contact: "Lost or stolen card?",
     contactUrl: "?view=student-services",
     servicesTitle: "Student services",
