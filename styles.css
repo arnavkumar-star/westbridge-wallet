@@ -274,7 +274,7 @@ button, select { cursor: pointer; }
   height: 49px;
   border-radius: 50%;
   background: var(--page-background);
-  box-shadow: 0 3px 10px rgb(20 46 72 / 20%);
+  box-shadow: 0 4px 10px rgb(11 41 76 / 23%), 0 1px 3px rgb(11 41 76 / 9%);
 }
 
 .portrait .university-emblem {
@@ -288,6 +288,8 @@ button, select { cursor: pointer; }
   width: 66%;
   height: auto;
 }
+
+.portrait .university-emblem img { width: 38%; }
 
 .student-information { margin-top: 68px; }
 
