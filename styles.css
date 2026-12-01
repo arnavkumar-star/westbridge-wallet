@@ -154,20 +154,23 @@ button, select { cursor: pointer; }
   font-weight: 700;
 }
 
+.wallet-header h1:focus { outline: none; }
+
 .close-button {
   display: grid;
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--university-accent);
-  border-radius: 50%;
-  color: var(--university-accent-text);
-  background: var(--page-background);
+  border: 0;
+  border-radius: 6px;
+  color: var(--university-accent);
+  background: transparent;
 }
 
-.close-button:hover { background: color-mix(in srgb, var(--university-accent) 8%, var(--page-background)); }
+.close-button:hover { color: var(--university-accent-text); }
+.close-button:focus-visible { outline-offset: -4px; }
 
 .wallet-content {
   position: relative;
@@ -193,31 +196,81 @@ button, select { cursor: pointer; }
 
 .card-selector {
   position: relative;
-  color: var(--university-accent-text);
+  z-index: 2;
 }
 
-.card-selector select {
-  display: block;
+.card-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   width: 100%;
-  height: 56px;
-  appearance: none;
-  padding: 0 44px 0 16px;
+  min-height: 56px;
+  padding: 10px 16px;
   border: 1px solid var(--border);
   border-radius: 6px;
+  color: var(--university-accent-text);
   background: var(--page-background);
   font-size: 1rem;
   font-weight: 600;
-  text-overflow: ellipsis;
+  text-align: left;
 }
 
-.card-selector select:focus-visible { outline: 2px solid var(--page-background); }
+.card-trigger:focus-visible { outline: 2px solid var(--page-background); }
+.card-trigger[aria-expanded='true'] svg { transform: rotate(180deg); }
 
-.card-selector svg {
+.card-selector-scrim {
   position: absolute;
-  top: 50%;
-  right: 15px;
-  transform: translateY(-50%);
-  pointer-events: none;
+  inset: 0;
+  z-index: 1;
+  background: rgb(9 15 29 / 42%);
+}
+
+.wallet-content:has(.card-options) { overflow: hidden; }
+
+.card-options {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  max-height: max(56px, calc(98dvh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--university-accent);
+  border-radius: 6px;
+  background: var(--page-background);
+  list-style: none;
+}
+
+.card-options li + li { border-top: 1px solid var(--border); }
+
+.card-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: var(--page-background);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.card-options button[aria-selected='true'] {
+  color: var(--university-accent-text);
+  background: #fff6f1;
+}
+
+.card-options button:focus-visible { outline-offset: -3px; }
+.card-options svg, .card-trigger svg { flex: none; }
+
+.card-placeholder {
+  margin: 48px 0 0;
+  font-size: 0.9375rem;
 }
 
 .portrait {

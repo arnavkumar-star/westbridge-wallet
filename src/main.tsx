@@ -1,9 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronDown, ExternalLink, Wallet, X } from 'lucide-react'
+import { Check, ChevronDown, CircleX, ExternalLink, Wallet } from 'lucide-react'
 import { walletConfig } from './wallet-config'
 
 type WalletCard = (typeof walletConfig.student.cards)[number]
+
+const [studentId, libraryCard] = walletConfig.student.cards
+const cardOptions: { label: string; card?: WalletCard }[] = [
+  { label: 'Bus Pass' },
+  { label: studentId.label, card: studentId },
+  { label: 'Meal Plan' },
+  { label: 'My Digital Business Card' },
+  { label: libraryCard.label, card: libraryCard },
+]
 
 function UniversityEmblem() {
   return (
@@ -17,25 +26,102 @@ function WalletHeader({ onClose }: { onClose: () => void }) {
   const { copy } = walletConfig
   return (
     <header className="wallet-header">
-      <h1 id="wallet-title">{copy.walletTitle}</h1>
+      <h1 id="wallet-title" tabIndex={-1}>{copy.walletTitle}</h1>
       <button className="close-button" type="button" aria-label={copy.closeWallet} onClick={onClose}>
-        <X size={18} strokeWidth={2} aria-hidden="true" />
+        <CircleX size={26} strokeWidth={2.1} aria-hidden="true" />
       </button>
     </header>
   )
 }
 
 function CardSelector({ cardIndex, onChange }: { cardIndex: number; onChange: (index: number) => void }) {
-  const { copy, student } = walletConfig
+  const { copy } = walletConfig
+  const [expanded, setExpanded] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const optionsId = useId()
+
+  useLayoutEffect(() => {
+    if (expanded) optionRefs.current[cardIndex]?.focus()
+  }, [expanded, cardIndex])
+
+  function dismiss() {
+    setExpanded(false)
+    triggerRef.current?.focus({ preventScroll: true })
+  }
+
+  function handleOptionKey(event: KeyboardEvent<HTMLUListElement>) {
+    if (event.key === 'Escape' || event.key === 'Tab') {
+      if (event.key === 'Escape') event.preventDefault()
+      dismiss()
+      return
+    }
+
+    const current = optionRefs.current.indexOf(document.activeElement as HTMLButtonElement)
+    const last = cardOptions.length - 1
+    const target = {
+      ArrowDown: Math.min(current + 1, last),
+      ArrowUp: Math.max(current - 1, 0),
+      Home: 0,
+      End: last,
+    }[event.key]
+    if (target === undefined) return
+
+    event.preventDefault()
+    optionRefs.current[target]?.focus()
+  }
+
   return (
-    <div className="card-selector">
-      <select aria-label={copy.cardSelector} value={cardIndex} onChange={(event) => onChange(Number(event.target.value))}>
-        {student.cards.map((card, index) => (
-          <option key={card.reference} value={index}>{card.label}</option>
-        ))}
-      </select>
-      <ChevronDown size={20} strokeWidth={1.85} aria-hidden="true" />
-    </div>
+    <>
+      {expanded && <div className="card-selector-scrim" onClick={dismiss} aria-hidden="true" />}
+      <div className="card-selector">
+        <button
+          className="card-trigger"
+          type="button"
+          ref={triggerRef}
+          aria-label={`${copy.cardSelector}: ${cardOptions[cardIndex].label}`}
+          aria-haspopup="listbox"
+          aria-expanded={expanded}
+          aria-controls={expanded ? optionsId : undefined}
+          onClick={() => setExpanded(!expanded)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              event.preventDefault()
+              setExpanded(true)
+              optionRefs.current[cardIndex]?.focus()
+            } else if (expanded && event.key === 'Escape') {
+              event.preventDefault()
+              dismiss()
+            }
+          }}
+        >
+          <span>{cardOptions[cardIndex].label}</span>
+          <ChevronDown size={19} strokeWidth={2} aria-hidden="true" />
+        </button>
+        {expanded && (
+          <ul className="card-options" id={optionsId} role="listbox" aria-label={copy.cardSelector} onKeyDown={handleOptionKey}>
+            {cardOptions.map(({ label }, index) => (
+              <li key={label} role="presentation">
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={index === cardIndex}
+                  tabIndex={-1}
+                  ref={(element) => { optionRefs.current[index] = element }}
+                  onClick={() => {
+                    onChange(index)
+                    dismiss()
+                  }}
+                >
+                  <span>{label}</span>
+                  {index === cardIndex && <Check size={20} strokeWidth={2} aria-hidden="true" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   )
 }
 
@@ -127,7 +213,8 @@ function WalletFooter() {
 function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [cardIndex, setCardIndex] = useState(0)
+  const [cardIndex, setCardIndex] = useState(1)
+  const card = cardOptions[cardIndex].card
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
@@ -136,6 +223,7 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     if (open && !dialog.open) {
       dialog.showModal()
       if (scrollRef.current) scrollRef.current.scrollTop = 0
+      dialog.querySelector<HTMLElement>('#wallet-title')?.focus({ preventScroll: true })
     } else if (!open && dialog.open) {
       dialog.close()
     }
@@ -153,13 +241,17 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     >
       <WalletHeader onClose={onClose} />
       <div className="wallet-content" ref={scrollRef} tabIndex={0} role="region" aria-labelledby="wallet-title">
-        <DiagonalBackground />
-        <CardSelector cardIndex={cardIndex} onChange={setCardIndex} />
-        <StudentPortrait />
-        <StudentInformation />
-        <StudentServicesCode />
-        <ReferenceDetails card={walletConfig.student.cards[cardIndex]} />
-        <WalletFooter />
+        {card && <DiagonalBackground />}
+        {open && <CardSelector cardIndex={cardIndex} onChange={setCardIndex} />}
+        {card ? (
+          <>
+            <StudentPortrait />
+            <StudentInformation />
+            <StudentServicesCode />
+            <ReferenceDetails card={card} />
+            <WalletFooter />
+          </>
+        ) : <p className="card-placeholder">{walletConfig.copy.cardUnavailable}</p>}
       </div>
     </dialog>
   )

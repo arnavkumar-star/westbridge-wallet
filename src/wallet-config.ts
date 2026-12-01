@@ -11,7 +11,7 @@ export const walletConfig = {
     portraitAlt: 'Sample student portrait',
     cards: [
       { label: 'Illini ID', reference: '670010477', expires: '2028-08-31' },
-      { label: 'Westbridge Library Card', reference: 'DEMO-L00124', expires: '2028-08-31' },
+      { label: 'University Library Card', reference: 'DEMO-L00124', expires: '2028-08-31' },
     ],
   },
   copy: {
@@ -19,6 +19,7 @@ export const walletConfig = {
     closeWallet: 'Close wallet',
     openWallet: 'Open wallet',
     cardSelector: 'Select a wallet card',
+    cardUnavailable: 'No card details available.',
     expires: 'Expires',
     disclaimer: 'This iD must be presented to university officials upon request.',
     contact: 'Lost or stolen card?',
