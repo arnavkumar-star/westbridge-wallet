@@ -65,7 +65,6 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
   const [libraryUnavailable, setLibraryUnavailable] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [presetName, setPresetName] = useState('')
-  const [code, setCode] = useState('')
   const [presetBusy, setPresetBusy] = useState(false)
   const busy = processing || presetBusy
 
@@ -140,8 +139,8 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
     const updated = validatedDraft()
     if (!updated || busy) return
     const label = presetName.trim()
-    if (!label || !code.trim()) {
-      setFeedback('Enter a preset name and publishing code.')
+    if (!label) {
+      setFeedback('Enter a preset name.')
       return
     }
     setPresetBusy(true)
@@ -154,7 +153,7 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
       }
       const saved = await presetRequest<SharedPreset>('', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + code.trim() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...updated, portrait, label }),
       })
       setPresets(current => [...current, saved].sort((first, second) => first.label.localeCompare(second.label)))
@@ -162,7 +161,6 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
       setLibraryUnavailable(false)
       setPublishing(false)
       setPresetName('')
-      setCode('')
       setFeedback('Preset published. Anyone who opens the wallet can load it.')
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Could not publish the preset.')
@@ -222,7 +220,7 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
       <div className="preset-actions">
         <button className="open-button" type="submit" disabled={busy}>Save changes</button>
         <button className="preset-button" type="button" disabled={busy} aria-expanded={publishing}
-          onClick={() => { setPublishing(!publishing); setCode(''); setFeedback('') }}>
+          onClick={() => { setPublishing(!publishing); setFeedback('') }}>
           {publishing ? 'Cancel publishing' : 'Save as preset'}
         </button>
       </div>
@@ -232,10 +230,6 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
           <label>
             <span>Preset name</span>
             <input maxLength={60} value={presetName} disabled={busy} onChange={event => setPresetName(event.target.value)} />
-          </label>
-          <label>
-            <span>Publishing code</span>
-            <input type="password" value={code} disabled={busy} onChange={event => setCode(event.target.value)} />
           </label>
           <button className="open-button" type="button" disabled={busy} onClick={publishPreset}>Publish preset</button>
         </div>
