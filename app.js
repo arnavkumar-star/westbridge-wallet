@@ -12102,7 +12102,7 @@ const Ch = cn("Wallet", [
     cardSelector: "Select a wallet card",
     cardUnavailable: "No card details available.",
     expires: "Expires",
-    disclaimer: "This iD must be presented to university officials upon request.",
+    disclaimer: "This ID must be presented to university officials upon request.",
     contact: "Lost or stolen card?",
     contactUrl: "?view=student-services",
     servicesTitle: "Student services",
