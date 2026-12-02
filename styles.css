@@ -17,13 +17,13 @@
 :root {
   --university-accent: #e54522;
   --university-accent-text: #b93818;
-  --university-secondary: #79453a;
+  --university-secondary: #a7a7a7;
   --ring-duration: 1.5s;
   --ring-thickness: clamp(11px, 4.1vw, 16px);
-  --ring-bright: #ff834d;
-  --ring-highlight: #ef572b;
-  --ring-mid: var(--university-accent);
-  --ring-dark: #79453a;
+  --ring-bright: var(--university-accent);
+  --ring-highlight: #e4745d;
+  --ring-mid: #bf958b;
+  --ring-dark: var(--university-secondary);
   --primary-text: #0b294c;
   --page-background: #fff;
   --underlying-app: #090f1d;
@@ -192,6 +192,7 @@ button, select { cursor: pointer; }
 
 .preset-publisher button { justify-self: start; }
 .preset-note { font-size: 0.875rem; }
+.preset-library-status { display: grid; justify-items: start; gap: 6px; }
 
 .card-editor-photo {
   display: flex;

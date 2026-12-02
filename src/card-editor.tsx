@@ -1,10 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { walletConfig } from './wallet-config'
-import { presetRequest, sampleStudentPresets, type CardProfile, type SharedPreset } from './student-presets'
+import { publishSharedPreset, readSharedPreset, sampleStudentPresets, type CardProfile, type SharedPreset } from './student-presets'
 
 export type { CardProfile } from './student-presets'
 
 const storageKey = 'westbridge-wallet:profile:v1'
+const maxPortraitCharacters = 360_000
 const defaultProfile = {
   name: walletConfig.student.name,
   reference: walletConfig.student.cards[0].reference,
@@ -50,7 +51,11 @@ async function preparePortrait(file: Blob): Promise<string> {
     context.fillStyle = '#fff'
     context.fillRect(0, 0, canvas.width, canvas.height)
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
-    return canvas.toDataURL('image/jpeg', 0.85)
+    for (const quality of [0.85, 0.72, 0.58, 0.44, 0.3]) {
+      const portrait = canvas.toDataURL('image/jpeg', quality)
+      if (portrait.length <= maxPortraitCharacters && portrait.startsWith('data:image/jpeg;base64,')) return portrait
+    }
+    throw new Error('Could not resize the photo.')
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -62,7 +67,8 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
   const [feedback, setFeedback] = useState('')
   const [presets, setPresets] = useState<SharedPreset[]>([])
   const [selected, setSelected] = useState('')
-  const [libraryUnavailable, setLibraryUnavailable] = useState(false)
+  const [libraryStatus, setLibraryStatus] = useState<'loading' | 'ready' | 'cached' | 'unavailable'>('loading')
+  const [libraryRevision, setLibraryRevision] = useState(0)
   const [publishing, setPublishing] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [presetBusy, setPresetBusy] = useState(false)
@@ -70,15 +76,22 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
 
   useEffect(() => {
     const controller = new AbortController()
-    presetRequest<SharedPreset[]>('', { signal: controller.signal })
-      .then(result => setPresets(current => {
-        const currentIds = new Set(current.map(preset => preset.id))
-        return [...current, ...result.filter(preset => !currentIds.has(preset.id))]
-          .sort((first, second) => first.label.localeCompare(second.label))
-      }))
-      .catch(() => { if (!controller.signal.aborted) setLibraryUnavailable(true) })
-    return () => controller.abort()
-  }, [])
+    const reconnect = () => setLibraryRevision(current => current + 1)
+    window.addEventListener('online', reconnect)
+    setLibraryStatus('loading')
+    readSharedPreset<SharedPreset[]>('', controller.signal)
+      .then(({ value, cached }) => {
+        if (controller.signal.aborted) return
+        if (!Array.isArray(value)) throw new Error('Invalid preset list.')
+        setPresets(value)
+        setLibraryStatus(cached ? 'cached' : 'ready')
+      })
+      .catch(() => { if (!controller.signal.aborted) setLibraryStatus('unavailable') })
+    return () => {
+      controller.abort()
+      window.removeEventListener('online', reconnect)
+    }
+  }, [libraryRevision])
 
   async function selectPortrait(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0]
@@ -123,11 +136,14 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
     setPresetBusy(true)
     try {
       const [kind, id] = selected.split(':')
-      const preset = kind === 'sample'
-        ? sampleStudentPresets[Number(id)]
-        : await presetRequest<CardProfile>('/' + encodeURIComponent(id))
+      const { value: preset, cached } = kind === 'sample'
+        ? { value: sampleStudentPresets[Number(id)], cached: false }
+        : await readSharedPreset<CardProfile>('/' + encodeURIComponent(id))
+      if (!preset?.name || !preset.reference) throw new Error('Could not read the preset details.')
       setDraft({ name: preset.name, reference: preset.reference, portrait: preset.portrait })
-      setFeedback('Preset loaded. Save changes to use it in your wallet.')
+      setFeedback(cached
+        ? 'Saved copy loaded. Tap Save changes to use it in your wallet.'
+        : 'Preset loaded. Tap Save changes to use it in your wallet.')
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Could not load the preset.')
     } finally {
@@ -146,19 +162,16 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
     setPresetBusy(true)
     try {
       let portrait = updated.portrait
-      if (!portrait?.startsWith('data:')) {
+      if (!portrait?.startsWith('data:image/jpeg;base64,') || portrait.length > maxPortraitCharacters) {
         const response = await fetch(portrait ?? walletConfig.student.portrait)
         if (!response.ok) throw new Error('Could not read the card photo.')
         portrait = await preparePortrait(await response.blob())
       }
-      const saved = await presetRequest<SharedPreset>('', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...updated, portrait, label }),
-      })
-      setPresets(current => [...current, saved].sort((first, second) => first.label.localeCompare(second.label)))
+      const saved = await publishSharedPreset({ ...updated, portrait, label })
+      setPresets(current => [...current.filter(preset => preset.id !== saved.id), saved]
+        .sort((first, second) => first.label.localeCompare(second.label)))
       setSelected('shared:' + saved.id)
-      setLibraryUnavailable(false)
+      setLibraryRevision(current => current + 1)
       setPublishing(false)
       setPresetName('')
       setFeedback('Preset published. Anyone who opens the wallet can load it.')
@@ -192,7 +205,14 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
         </label>
         <button className="preset-button" type="button" disabled={!selected || busy} onClick={loadPreset}>Load preset</button>
       </div>
-      {libraryUnavailable && <p className="preset-note">Shared presets are unavailable right now.</p>}
+      <div className="preset-library-status">
+        <button className="card-photo-reset" type="button" disabled={libraryStatus === 'loading' || busy}
+          onClick={() => setLibraryRevision(current => current + 1)}>
+          {libraryStatus === 'loading' ? 'Checking shared presets…' : 'Refresh shared presets'}
+        </button>
+        {libraryStatus === 'cached' && <p className="preset-note">Showing the saved list. Previously loaded presets can open offline.</p>}
+        {libraryStatus === 'unavailable' && <p className="preset-note">Shared presets are unavailable right now. Try refreshing when online.</p>}
+      </div>
 
       <label>
         <span>Name on card</span>
