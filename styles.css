@@ -89,6 +89,7 @@ button, select { cursor: pointer; }
   font-size: 1.875rem;
   font-weight: 800;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .dashboard-content p { line-height: 1.6; }
@@ -105,6 +106,75 @@ button, select { cursor: pointer; }
   background: var(--page-background);
   font-weight: 750;
 }
+
+.card-editor {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 18px 16px;
+  border-radius: 12px;
+  color: var(--primary-text);
+  background: var(--page-background);
+}
+
+.card-editor h2 { font-size: 1.125rem; }
+
+.card-editor label {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.card-editor input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+
+.card-editor input:not([type='file']) {
+  min-height: 44px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.card-editor-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.card-editor-photo img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.card-photo-reset {
+  padding: 0;
+  border: 0;
+  color: var(--university-accent-text);
+  background: transparent;
+  text-decoration: underline;
+}
+
+.card-editor .open-button {
+  color: var(--page-background);
+  background: var(--university-accent-text);
+}
+
+.card-editor button:disabled { opacity: 0.65; }
+.card-editor [role='status'] { font-size: 0.8125rem; }
+.card-editor [role='status']:empty { margin-top: -14px; }
 
 .wallet-modal {
   position: fixed;

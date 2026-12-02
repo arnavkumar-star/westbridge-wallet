@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Check, ChevronDown, CircleX, ExternalLink, Wallet } from 'lucide-react'
+import { CardEditor, loadCardProfile, saveCardProfile, type CardProfile } from './card-editor'
 import { walletConfig } from './wallet-config'
 
 type WalletCard = (typeof walletConfig.student.cards)[number]
@@ -129,20 +130,20 @@ function DiagonalBackground() {
   return <div className="diagonal-background" aria-hidden="true" />
 }
 
-function StudentPortrait() {
+function StudentPortrait({ customPortrait }: { customPortrait?: string }) {
   const { portrait, portraitAlt } = walletConfig.student
   return (
     <div className="portrait">
       <div className="portrait-ring">
-        <img src={portrait} alt={portraitAlt} width="640" height="640" />
+        <img src={customPortrait ?? portrait} alt={customPortrait ? 'Custom student portrait' : portraitAlt} width="640" height="640" />
       </div>
       <UniversityEmblem />
     </div>
   )
 }
 
-function StudentInformation() {
-  const { name, academicStatus } = walletConfig.student
+function StudentInformation({ name }: { name: string }) {
+  const { academicStatus } = walletConfig.student
   return (
     <div className="student-information">
       <h2>{name}</h2>
@@ -184,14 +185,14 @@ function LiveTimestamp() {
   )
 }
 
-function ReferenceDetails({ card }: { card: WalletCard }) {
+function ReferenceDetails({ reference, expires }: { reference: string; expires: string }) {
   const { copy } = walletConfig
   return (
     <div className="reference-details">
       <LiveTimestamp />
       <div aria-live="polite">
-        <p className="reference-number">{card.reference}</p>
-        <p className="expiration">{copy.expires} <time dateTime={card.expires}>{card.expires}</time></p>
+        <p className="reference-number">{reference}</p>
+        <p className="expiration">{copy.expires} <time dateTime={expires}>{expires}</time></p>
       </div>
     </div>
   )
@@ -210,7 +211,7 @@ function WalletFooter() {
   )
 }
 
-function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function WalletModal({ open, onClose, profile }: { open: boolean; onClose: () => void; profile: CardProfile }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [cardIndex, setCardIndex] = useState(1)
@@ -245,10 +246,10 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
         {open && <CardSelector cardIndex={cardIndex} onChange={setCardIndex} />}
         {card ? (
           <>
-            <StudentPortrait />
-            <StudentInformation />
+            <StudentPortrait customPortrait={profile.portrait} />
+            <StudentInformation name={profile.name} />
             <StudentServicesCode />
-            <ReferenceDetails card={card} />
+            <ReferenceDetails reference={card === studentId ? profile.reference : card.reference} expires={card.expires} />
             <WalletFooter />
           </>
         ) : <p className="card-placeholder">{walletConfig.copy.cardUnavailable}</p>}
@@ -259,9 +260,11 @@ function WalletModal({ open, onClose }: { open: boolean; onClose: () => void }) 
 
 function UniversityApp() {
   const [walletOpen, setWalletOpen] = useState(true)
+  const [profile, setProfile] = useState(loadCardProfile)
   const openButton = useRef<HTMLButtonElement>(null)
   const { university, student, copy } = walletConfig
   const servicesPage = new URLSearchParams(window.location.search).get('view') === 'student-services'
+  const greetingName = profile.name === student.name ? student.givenName : profile.name
 
   useLayoutEffect(() => {
     if (!walletOpen) openButton.current?.focus({ preventScroll: true })
@@ -281,15 +284,21 @@ function UniversityApp() {
           </div>
         ) : (
           <div className="dashboard-content">
-            <h1>{copy.dashboardGreeting} {student.givenName}</h1>
+            <h1>{copy.dashboardGreeting} {greetingName}</h1>
             <button ref={openButton} className="open-button" type="button" onClick={() => setWalletOpen(true)}>
               <Wallet size={20} aria-hidden="true" />
               {copy.openWallet}
             </button>
+            {!walletOpen && (
+              <CardEditor profile={profile} onSave={(updated) => {
+                saveCardProfile(updated)
+                setProfile(updated)
+              }} />
+            )}
           </div>
         )}
       </main>
-      {!servicesPage && <WalletModal open={walletOpen} onClose={() => setWalletOpen(false)} />}
+      {!servicesPage && <WalletModal open={walletOpen} onClose={() => setWalletOpen(false)} profile={profile} />}
     </div>
   )
 }
