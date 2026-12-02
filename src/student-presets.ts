@@ -1,20 +1,6 @@
-import { walletConfig } from './wallet-config'
-
 export type CardProfile = { name: string; reference: string; portrait?: string }
-
-// Add a portrait path such as './assets/sample.jpg' to use a separate image.
-// Add that path to sw.js to make it available offline.
-export const sampleStudentPresets: (CardProfile & { label: string })[] = [
-  {
-    label: 'Default sample card',
-    name: walletConfig.student.name,
-    reference: walletConfig.student.cards[0].reference,
-  },
-  { label: 'Alex Morgan', name: 'MORGAN, ALEX', reference: 'SAMPLE-001' },
-  { label: 'Jordan Chen', name: 'CHEN, JORDAN', reference: 'SAMPLE-002' },
-]
-
-export type SharedPreset = { id: string; label: string }
+export type SharedPreset = { id: string; label: string; revision: string }
+export type SharedPresetProfile = CardProfile & Omit<SharedPreset, 'id'>
 
 const presetEndpoint = 'https://westbridge-wallet-presets.genuineflamingo3.chatgpt.site/presets'
 const presetCache = 'westbridge-shared-presets:v1'
@@ -81,11 +67,33 @@ export async function readSharedPreset<T>(path = '', signal?: AbortSignal) {
   }
 }
 
-export async function publishSharedPreset(preset: CardProfile & { label: string }) {
-  const { value } = await requestPreset<SharedPreset>(presetEndpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(preset),
+async function mutatePreset<T>(method: string, target?: SharedPreset, body?: unknown) {
+  const url = target ? presetEndpoint + '/' + encodeURIComponent(target.id) : presetEndpoint
+  const headers = new Headers()
+  if (body) headers.set('Content-Type', 'application/json')
+  if (target) headers.set('If-Match', '"' + target.revision + '"')
+  const { value } = await requestPreset<T>(url, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
   })
+  try {
+    const cache = await caches.open(presetCache)
+    await Promise.all([cache.delete(presetEndpoint), target && cache.delete(url)])
+  } catch {
+    // Publishing does not depend on the browser's offline cache.
+  }
   return value
+}
+
+export function publishSharedPreset(preset: CardProfile & { label: string; requestId: string }) {
+  return mutatePreset<SharedPreset>('POST', undefined, preset)
+}
+
+export function updateSharedPreset(target: SharedPreset, preset: CardProfile & { label: string }) {
+  return mutatePreset<SharedPreset>('PUT', target, preset)
+}
+
+export function deleteSharedPreset(target: SharedPreset) {
+  return mutatePreset<{ id: string }>('DELETE', target)
 }

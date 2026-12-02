@@ -185,6 +185,8 @@ button, select { cursor: pointer; }
   font-weight: 650;
 }
 
+.preset-delete { color: var(--university-accent-text); }
+
 .preset-publisher {
   padding-top: 10px;
   border-top: 1px solid var(--border);

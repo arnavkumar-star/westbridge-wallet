@@ -1,6 +1,9 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { walletConfig } from './wallet-config'
-import { publishSharedPreset, readSharedPreset, sampleStudentPresets, type CardProfile, type SharedPreset } from './student-presets'
+import {
+  deleteSharedPreset, publishSharedPreset, readSharedPreset, updateSharedPreset,
+  type CardProfile, type SharedPreset, type SharedPresetProfile,
+} from './student-presets'
 
 export type { CardProfile } from './student-presets'
 
@@ -18,8 +21,7 @@ export function loadCardProfile(): CardProfile {
       const profile = JSON.parse(saved) as Partial<CardProfile> | null
       if (typeof profile?.name === 'string' && profile.name.trim() &&
           typeof profile.reference === 'string' && profile.reference.trim()) {
-        const portrait = typeof profile.portrait === 'string' && (profile.portrait.startsWith('data:image/jpeg;base64,') ||
-          sampleStudentPresets.some(preset => preset.portrait === profile.portrait))
+        const portrait = typeof profile.portrait === 'string' && profile.portrait.startsWith('data:image/jpeg;base64,')
           ? profile.portrait
           : undefined
         return { name: profile.name, reference: profile.reference, portrait }
@@ -69,10 +71,15 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
   const [selected, setSelected] = useState('')
   const [libraryStatus, setLibraryStatus] = useState<'loading' | 'ready' | 'cached' | 'unavailable'>('loading')
   const [libraryRevision, setLibraryRevision] = useState(0)
-  const [publishing, setPublishing] = useState(false)
+  const [presetForm, setPresetForm] = useState<'new' | 'edit' | null>(null)
+  const [loadedPreset, setLoadedPreset] = useState<SharedPreset | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [presetName, setPresetName] = useState('')
   const [presetBusy, setPresetBusy] = useState(false)
+  const publishAttempt = useRef<{ payload: string; id: string } | null>(null)
   const busy = processing || presetBusy
+  const selectedPreset = presets.find(preset => preset.id === selected)
+  const canManage = libraryStatus === 'ready' && !!selectedPreset?.revision
 
   useEffect(() => {
     const controller = new AbortController()
@@ -131,19 +138,32 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
     }
   }
 
-  async function loadPreset() {
-    if (busy || !selected) return
+  async function loadPreset(editing = false) {
+    if (busy || !selectedPreset) return
+    if (editing && loadedPreset?.id === selected && loadedPreset.revision === selectedPreset.revision) {
+      setPresetName(loadedPreset.label)
+      setPresetForm('edit')
+      setConfirmDelete(false)
+      setFeedback('')
+      return
+    }
     setPresetBusy(true)
     try {
-      const [kind, id] = selected.split(':')
-      const { value: preset, cached } = kind === 'sample'
-        ? { value: sampleStudentPresets[Number(id)], cached: false }
-        : await readSharedPreset<CardProfile>('/' + encodeURIComponent(id))
+      const { value: preset, cached } = await readSharedPreset<SharedPresetProfile>('/' + encodeURIComponent(selected))
       if (!preset?.name || !preset.reference) throw new Error('Could not read the preset details.')
       setDraft({ name: preset.name, reference: preset.reference, portrait: preset.portrait })
-      setFeedback(cached
-        ? 'Saved copy loaded. Tap Save changes to use it in your wallet.'
-        : 'Preset loaded. Tap Save changes to use it in your wallet.')
+      setLoadedPreset({ id: selected, label: preset.label, revision: preset.revision })
+      setConfirmDelete(false)
+      if (editing && !cached && preset.revision) {
+        setPresetName(preset.label)
+        setPresetForm('edit')
+        setFeedback('')
+      } else {
+        setPresetForm(null)
+        setFeedback(cached
+          ? 'Saved copy loaded. Tap Save changes to use it in your wallet.'
+          : 'Preset loaded. Tap Save changes to use it in your wallet.')
+      }
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Could not load the preset.')
     } finally {
@@ -151,9 +171,11 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
     }
   }
 
-  async function publishPreset() {
+  async function savePreset() {
     const updated = validatedDraft()
     if (!updated || busy) return
+    const target = presetForm === 'edit' ? loadedPreset : null
+    if (presetForm === 'edit' && !target?.revision) return
     const label = presetName.trim()
     if (!label) {
       setFeedback('Enter a preset name.')
@@ -167,16 +189,45 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
         if (!response.ok) throw new Error('Could not read the card photo.')
         portrait = await preparePortrait(await response.blob())
       }
-      const saved = await publishSharedPreset({ ...updated, portrait, label })
+      const preset = { ...updated, portrait, label }
+      let saved
+      if (target) {
+        saved = await updateSharedPreset(target, preset)
+      } else {
+        const payload = JSON.stringify(preset)
+        if (publishAttempt.current?.payload !== payload) publishAttempt.current = { payload, id: crypto.randomUUID() }
+        saved = await publishSharedPreset({ ...preset, requestId: publishAttempt.current.id })
+        publishAttempt.current = null
+      }
       setPresets(current => [...current.filter(preset => preset.id !== saved.id), saved]
         .sort((first, second) => first.label.localeCompare(second.label)))
-      setSelected('shared:' + saved.id)
+      setSelected(saved.id)
+      setLoadedPreset(saved)
       setLibraryRevision(current => current + 1)
-      setPublishing(false)
+      setPresetForm(null)
       setPresetName('')
-      setFeedback('Preset published. Anyone who opens the wallet can load it.')
+      setFeedback(target ? 'Shared preset updated.' : 'Preset published. Anyone who opens the wallet can load it.')
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Could not publish the preset.')
+    } finally {
+      setPresetBusy(false)
+    }
+  }
+
+  async function removePreset() {
+    if (busy || !selectedPreset?.revision) return
+    setPresetBusy(true)
+    try {
+      await deleteSharedPreset(selectedPreset)
+      setPresets(current => current.filter(preset => preset.id !== selected))
+      if (loadedPreset?.id === selected) setLoadedPreset(null)
+      setSelected('')
+      setPresetForm(null)
+      setConfirmDelete(false)
+      setLibraryRevision(current => current + 1)
+      setFeedback('Shared preset deleted.')
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : 'Could not delete the preset.')
     } finally {
       setPresetBusy(false)
     }
@@ -189,21 +240,20 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
       <div className="preset-picker">
         <label>
           <span>Student preset</span>
-          <select value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>
+          <select value={selectedPreset ? selected : ''} disabled={busy} onChange={event => {
+            setSelected(event.target.value)
+            setPresetForm(null)
+            setConfirmDelete(false)
+          }}>
             <option value="">Choose a preset</option>
-            <optgroup label="Sample presets">
-              {sampleStudentPresets.map((preset, index) => (
-                <option key={index} value={`sample:${index}`}>{preset.label}</option>
-              ))}
-            </optgroup>
             {presets.length > 0 && (
               <optgroup label="Shared presets">
-                {presets.map(preset => <option key={preset.id} value={'shared:' + preset.id}>{preset.label}</option>)}
+                {presets.map(preset => <option key={preset.id} value={preset.id}>{preset.label}</option>)}
               </optgroup>
             )}
           </select>
         </label>
-        <button className="preset-button" type="button" disabled={!selected || busy} onClick={loadPreset}>Load preset</button>
+        <button className="preset-button" type="button" disabled={!selectedPreset || busy} onClick={() => loadPreset()}>Load preset</button>
       </div>
       <div className="preset-library-status">
         <button className="card-photo-reset" type="button" disabled={libraryStatus === 'loading' || busy}
@@ -212,7 +262,26 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
         </button>
         {libraryStatus === 'cached' && <p className="preset-note">Showing the saved list. Previously loaded presets can open offline.</p>}
         {libraryStatus === 'unavailable' && <p className="preset-note">Shared presets are unavailable right now. Try refreshing when online.</p>}
+        {libraryStatus === 'ready' && presets.length === 0 && <p className="preset-note">No shared presets yet.</p>}
       </div>
+      {selectedPreset && (
+        <div className="preset-actions">
+          <button className="preset-button" type="button" disabled={!canManage || busy}
+            onClick={() => loadPreset(true)}>Edit shared preset</button>
+          <button className="preset-button preset-delete" type="button" disabled={!canManage || busy}
+            onClick={() => { setConfirmDelete(true); setPresetForm(null); setFeedback('') }}>Delete preset</button>
+        </div>
+      )}
+      {confirmDelete && selectedPreset && (
+        <div className="preset-publisher">
+          <p className="preset-note">Delete “{selectedPreset.label}” from the shared list for everyone?</p>
+          <div className="preset-actions">
+            <button className="preset-button preset-delete" type="button" disabled={!canManage || busy} onClick={removePreset}>Confirm delete</button>
+            <button className="preset-button" type="button" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {presetForm === 'edit' && <p className="preset-note">Editing the shared preset “{loadedPreset?.label}”.</p>}
 
       <label>
         <span>Name on card</span>
@@ -239,19 +308,25 @@ export function CardEditor({ profile, onSave }: { profile: CardProfile; onSave: 
       )}
       <div className="preset-actions">
         <button className="open-button" type="submit" disabled={busy}>Save changes</button>
-        <button className="preset-button" type="button" disabled={busy} aria-expanded={publishing}
-          onClick={() => { setPublishing(!publishing); setFeedback('') }}>
-          {publishing ? 'Cancel publishing' : 'Save as preset'}
+        <button className="preset-button" type="button" disabled={busy} aria-expanded={presetForm === 'new'}
+          onClick={() => { setPresetForm(presetForm === 'new' ? null : 'new'); setPresetName(''); setConfirmDelete(false); setFeedback('') }}>
+          {presetForm === 'new' ? 'Cancel publishing' : 'Save as new preset'}
         </button>
       </div>
-      {publishing && (
+      {presetForm && (
         <div className="preset-publisher">
           <p className="preset-note">Anyone can see the name, UIN, and photo on a published preset. Use fictional sample data.</p>
           <label>
             <span>Preset name</span>
             <input maxLength={60} value={presetName} disabled={busy} onChange={event => setPresetName(event.target.value)} />
           </label>
-          <button className="open-button" type="button" disabled={busy} onClick={publishPreset}>Publish preset</button>
+          <div className="preset-actions">
+            <button className="open-button" type="button" disabled={busy} onClick={savePreset}>
+              {presetForm === 'edit' ? 'Save shared changes' : 'Publish preset'}
+            </button>
+            {presetForm === 'edit' && <button className="preset-button" type="button" disabled={busy}
+              onClick={() => setPresetForm(null)}>Cancel editing</button>}
+          </div>
         </div>
       )}
       <span role="status">{processing ? 'Preparing photo…' : presetBusy ? 'Working…' : feedback}</span>
